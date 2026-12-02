@@ -1,8 +1,20 @@
-import { useEffect, useMemo, useState } from 'react'
-import showcases from '../data/showcases'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import showcases, { type Project } from '../data/showcases'
 
 export function ShowcasesSection() {
   const [selectedCategory, setSelectedCategory] = useState('All')
+  // Project whose details popup is open (null = closed)
+  const [openProject, setOpenProject] = useState<Project | null>(null)
+  const dialogRef = useRef<HTMLDialogElement>(null)
+
+  // Sync React state with the native <dialog>: showModal() gives us the
+  // backdrop, Esc-to-close and focus trapping for free.
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog) return
+    if (openProject && !dialog.open) dialog.showModal()
+    if (!openProject && dialog.open) dialog.close()
+  }, [openProject])
   const categories = useMemo(
     () => ['All', ...Array.from(new Set(showcases.map((s) => s.category)))],
     []
@@ -63,18 +75,33 @@ export function ShowcasesSection() {
             {visible.map((item, index) => (
               <article className="showcase-card" key={item.title}>
                 <div className="showcase-media">
-                  <a
-                    className="media-link"
-                    href={item.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Open ${item.title}`}
-                  >
-                    <img src={item.image} alt={item.title} loading="lazy" decoding="async" />
-                    {index === visible.length - 1 && (
-                      <div className="nav-arrow">›</div>
-                    )}
-                  </a>
+                  {item.href ? (
+                    <a
+                      className="media-link"
+                      href={item.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Open ${item.title}`}
+                    >
+                      <img src={item.image} alt={item.title} loading="lazy" decoding="async" />
+                      {index === visible.length - 1 && (
+                        <div className="nav-arrow">›</div>
+                      )}
+                    </a>
+                  ) : (
+                    // Private project: the thumbnail opens the details popup instead
+                    <button
+                      type="button"
+                      className="media-link media-button"
+                      onClick={() => setOpenProject(item)}
+                      aria-label={`About ${item.title}`}
+                    >
+                      <img src={item.image} alt={item.title} loading="lazy" decoding="async" />
+                      {index === visible.length - 1 && (
+                        <div className="nav-arrow">›</div>
+                      )}
+                    </button>
+                  )}
                   <div className="tech-chips" aria-label="Tech stack">
                     {item.stack.map((tech) => (
                       <span key={tech}>{tech}</span>
@@ -84,20 +111,79 @@ export function ShowcasesSection() {
                 <div className="showcase-body">
                   <h3>{item.title}</h3>
                   <p>{item.description}</p>
-                  <a
-                    className="pill-link"
-                    href={item.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    VIEW PROJECT
-                  </a>
+                  {item.href ? (
+                    <a
+                      className="pill-link"
+                      href={item.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      VIEW PROJECT
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      className="pill-link pill-button"
+                      onClick={() => setOpenProject(item)}
+                    >
+                      ABOUT PROJECT
+                    </button>
+                  )}
                 </div>
               </article>
             ))}
           </div>
         </div>
       </div>
+
+      <dialog
+        ref={dialogRef}
+        className="project-dialog"
+        aria-labelledby="project-dialog-title"
+        // Keep state in sync when closed with Esc
+        onClose={() => setOpenProject(null)}
+        // Clicking the backdrop (the dialog element itself) closes it
+        onClick={(e) => {
+          if (e.target === e.currentTarget) setOpenProject(null)
+        }}
+      >
+        {openProject?.details && (
+          <div className="project-dialog-inner">
+            <button
+              type="button"
+              className="project-dialog-close"
+              onClick={() => setOpenProject(null)}
+              aria-label="Close"
+            >
+              ×
+            </button>
+            <h3 id="project-dialog-title">{openProject.title}</h3>
+            {openProject.details.intro.map((para) => (
+              <p key={para}>{para}</p>
+            ))}
+            {openProject.details.parts && (
+              <ul>
+                {openProject.details.parts.map((part) => (
+                  <li key={part.title}>
+                    <strong>{part.title}</strong> {part.text}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {openProject.details.outro?.map((para, i, all) => (
+              // Last outro line is the "private code" note -> styled as a muted footnote
+              <p key={para} className={i === all.length - 1 ? 'project-dialog-note' : undefined}>
+                {para}
+              </p>
+            ))}
+            <div className="tech-chips project-dialog-chips" aria-label="Tech stack">
+              {openProject.stack.map((tech) => (
+                <span key={tech}>{tech}</span>
+              ))}
+            </div>
+          </div>
+        )}
+      </dialog>
     </section>
   )
 }

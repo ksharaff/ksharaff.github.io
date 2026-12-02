@@ -124,13 +124,12 @@ function App() {
         </div>
 
         <section className="intro">
-          <p className="eyebrow">Hello,</p>
           <h1>
-            My name is <span className="highlight">Khaled</span>
+            <span className="highlight">Khaled Sharafeddin</span>
           </h1>
-          <p className="body-text">
-            Interested in cybersecurity and creating secure digital infrastructure.
-          </p>
+          {/* Job title, then specialisation in the muted body style */}
+          <p className="role">Computer Engineer</p>
+          <p className="body-text">Network &amp; Security / AI Software Developer</p>
       
           <a
             className="resume"
